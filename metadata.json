@@ -1,0 +1,6 @@
+{
+  "name": "FaceGuard Kids",
+  "description": "Parental control and instant live face-scan app lock dashboard with local biometric verification, daily screen-time schedules, and attempt logging.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "FaceGuard Kids",
+    "slug": "faceguard-kids",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F1F3D"
+    },
+    "android": {
+      "package": "com.faceguardkids.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F1F3D"
+      },
+      "permissions": [
+        "CAMERA",
+        "SYSTEM_ALERT_WINDOW",
+        "PACKAGE_USAGE_STATS",
+        "POST_NOTIFICATIONS",
+        "FOREGROUND_SERVICE",
+        "RECEIVE_BOOT_COMPLETED"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.faceguardkids.app",
+      "buildNumber": "1.0.0",
+      "infoPlist": {
+        "NSCameraUsageDescription": "FaceGuard Kids uses the front camera strictly on-device to verify the parent's face before unlocking restricted apps."
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow FaceGuard Kids to verify the parent's face locally on this device."
+        }
+      ],
+      "expo-secure-store",
+      "expo-local-authentication"
+    ]
+  }
+}
