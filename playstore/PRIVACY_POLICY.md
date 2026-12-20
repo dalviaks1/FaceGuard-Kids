@@ -1,8 +1,8 @@
 # Privacy Policy — FaceGuard Kids
 
 **Effective Date:** December 20, 2026  
-**Developer:** [YOUR_NAME_OR_COMPANY]  
-**Contact:** [YOUR_SUPPORT_EMAIL]
+**Developer:** [Akshay Dalvi]  
+**Contact:** [dalviaks1@gmail.com]
 
 FaceGuard Kids ("we," "our," or "us") is committed to protecting the privacy of parents, guardians, and children. This Privacy Policy explains how our app handles information on your device.
 
