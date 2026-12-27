@@ -150,6 +150,61 @@ export function LaunchKitView({ onBack, onNotify }: LaunchKitViewProps) {
     onNotify(`Downloaded ${filename}`);
   };
 
+  const handleDownloadExactPng = (
+    src: string,
+    targetW: number,
+    targetH: number,
+    filename: string,
+    fit: 'cover' | 'contain' = 'cover'
+  ) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        onNotify('Could not prepare image in this browser');
+        return;
+      }
+      ctx.fillStyle = '#072252';
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      const scale =
+        fit === 'cover'
+          ? Math.max(targetW / img.width, targetH / img.height)
+          : Math.min(targetW / img.width, targetH / img.height);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const dx = (targetW - drawW) / 2;
+      const dy = (targetH - drawH) / 2;
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            onNotify('Could not export PNG');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          onNotify(`Downloaded ${filename} (${targetW}×${targetH} PNG)`);
+        },
+        'image/png',
+        1
+      );
+    };
+    img.onerror = () => {
+      onNotify('Failed to load source image');
+    };
+    img.src = src;
+  };
+
   return (
     <div className="space-y-6 animate-fade-up">
       {/* Header */}
@@ -194,22 +249,29 @@ export function LaunchKitView({ onBack, onNotify }: LaunchKitViewProps) {
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[#0F1F3D] truncate">App Icon</p>
-              <p className="text-xs text-slate-500">1:1 · 512×512 ready</p>
+              <p className="text-xs text-slate-500">Exact 512×512 PNG · Play Store ready</p>
             </div>
-            <a
-              href={ASSETS.playstoreIcon}
-              download="faceguard-kids-play-icon.jpg"
-              onClick={() => onNotify('Downloading app icon')}
-              className="min-h-[38px] px-3 rounded-lg bg-[#0F1F3D] text-white text-xs font-semibold hover:bg-[#1A315E] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() =>
+                handleDownloadExactPng(
+                  ASSETS.playstoreIcon,
+                  512,
+                  512,
+                  'faceguard-app-icon-512x512.png',
+                  'cover'
+                )
+              }
+              className="min-h-[38px] px-3 rounded-lg bg-[#0F1F3D] text-white text-xs font-semibold hover:bg-[#1A315E] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              Save
-            </a>
+              Save 512×512
+            </button>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-col justify-between gap-3">
-          <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-[#0F1F3D]">
+          <div className="aspect-[1024/500] w-full rounded-xl overflow-hidden bg-[#0F1F3D]">
             <img
               src={ASSETS.playstoreBanner}
               alt="FaceGuard Kids Google Play feature graphic banner"
@@ -217,20 +279,45 @@ export function LaunchKitView({ onBack, onNotify }: LaunchKitViewProps) {
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[#0F1F3D] truncate">Feature Graphic</p>
-              <p className="text-xs text-slate-500">16:9 · Resize/crop to 1024×500 for Play Console</p>
+              <p className="text-xs text-slate-500">Exact 1024×500 PNG · Play Store ready</p>
             </div>
-            <a
-              href={ASSETS.playstoreBanner}
-              download="faceguard-kids-feature-graphic.jpg"
-              onClick={() => onNotify('Downloading feature graphic')}
-              className="min-h-[38px] px-3 rounded-lg bg-[#0F1F3D] text-white text-xs font-semibold hover:bg-[#1A315E] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Save
-            </a>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadExactPng(
+                    ASSETS.playstoreIcon,
+                    1024,
+                    500,
+                    'faceguard-shield-banner-1024x500.png',
+                    'contain'
+                  )
+                }
+                className="min-h-[38px] px-3 rounded-lg border border-slate-200 bg-white text-[#0F1F3D] text-xs font-semibold hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Logo Banner
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadExactPng(
+                    ASSETS.playstoreBanner,
+                    1024,
+                    500,
+                    'faceguard-feature-graphic-1024x500.png',
+                    'cover'
+                  )
+                }
+                className="min-h-[38px] px-3 rounded-lg bg-[#0F1F3D] text-white text-xs font-semibold hover:bg-[#1A315E] transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Save 1024×500
+              </button>
+            </div>
           </div>
         </div>
       </section>

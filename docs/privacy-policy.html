@@ -1,41 +1,177 @@
-# Privacy Policy — FaceGuard Kids
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — FaceGuard Kids</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: #f4f6fa;
+        color: #0f1f3d;
+        line-height: 1.65;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 32px 28px;
+      }
+      header {
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 18px;
+        margin-bottom: 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        color: #0f1f3d;
+      }
+      .meta {
+        color: #475569;
+        font-size: 14px;
+        margin: 0;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 26px 0 8px;
+        color: #0f1f3d;
+      }
+      p, li {
+        font-size: 15px;
+        color: #334155;
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0 12px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      a {
+        color: #059669;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <main class="card">
+        <header>
+          <h1>Privacy Policy — FaceGuard Kids</h1>
+          <p class="meta">
+            Effective Date: December 20, 2026 &middot; Developer: Akshay Dalvi &middot;
+            Contact: <a href="mailto:dalviaks1@gmail.com">dalviaks1@gmail.com</a>
+          </p>
+        </header>
 
-**Effective Date:** December 20, 2026  
-**Developer:** [Akshay Dalvi]  
-**Contact:** [dalviaks1@gmail.com]
+        <p>
+          FaceGuard Kids ("we," "our," or "us") is committed to protecting the privacy of parents,
+          guardians, and children. This Privacy Policy explains how our app handles information on
+          your device.
+        </p>
 
-FaceGuard Kids ("we," "our," or "us") is committed to protecting the privacy of parents, guardians, and children. This Privacy Policy explains how our app handles information on your device.
+        <h2>1. Local-Only Biometric Processing</h2>
+        <p>
+          FaceGuard Kids uses the device's front camera solely to enroll a parent's facial profile
+          and verify identity when unlocking restricted apps.
+        </p>
+        <ul>
+          <li>
+            <strong>No Cloud Uploads:</strong> Camera frames, facial images, and local facial
+            descriptors are processed <strong>exclusively on the device</strong> and are never
+            uploaded to our servers or any third party.
+          </li>
+          <li>
+            <strong>No Facial Recognition Database:</strong> We do not build, sell, or share
+            biometric profiles across devices or services.
+          </li>
+          <li>
+            <strong>Blink Liveness Check:</strong> Live camera frames used to check for natural
+            blinking are analyzed in real-time memory and immediately discarded.
+          </li>
+        </ul>
 
-## 1. Local-Only Biometric Processing
-FaceGuard Kids uses the device's front camera solely to enroll a parent's facial profile and verify identity when unlocking restricted apps.
-- **No Cloud Uploads:** Camera frames, facial images, and local facial descriptors are processed **exclusively on the device** and are never uploaded to our servers or any third party.
-- **No Facial Recognition Database:** We do not build, sell, or share biometric profiles across devices or services.
-- **Blink Liveness Check:** Live camera frames used to check for natural blinking are analyzed in real-time memory and immediately discarded.
+        <h2>2. Credentials &amp; Local Storage</h2>
+        <ul>
+          <li>
+            Your parent email label, salted SHA-256 password hash, salted SHA-256 6-digit Master PIN
+            hash, app lock rules, schedules, and activity logs are stored
+            <strong>locally on the device</strong>.
+          </li>
+          <li>We do not transmit your Master PIN or app usage logs to external servers.</li>
+        </ul>
 
-## 2. Credentials & Local Storage
-- Your parent email label, salted SHA-256 password hash, salted SHA-256 6-digit Master PIN hash, app lock rules, schedules, and activity logs are stored **locally on the device** (using secure device storage such as Android Keystore / EncryptedSharedPreferences or `expo-secure-store`).
-- We do not transmit your Master PIN or app usage logs to external servers.
+        <h2>3. Android Permissions We Use</h2>
+        <p>
+          To function as a parental control app lock, FaceGuard Kids may request:
+        </p>
+        <ul>
+          <li>
+            <strong>Camera (CAMERA):</strong> Used locally to enroll and verify the parent's face
+            and perform blink liveness checks.
+          </li>
+          <li>
+            <strong>Usage Access (PACKAGE_USAGE_STATS):</strong> Used locally to detect when a
+            restricted app is launched and track daily screen-time limits set by the parent.
+          </li>
+          <li>
+            <strong>Display Over Other Apps (SYSTEM_ALERT_WINDOW):</strong> Used to show the
+            full-screen parent verification gate immediately before a locked app opens.
+          </li>
+          <li>
+            <strong>Notifications (POST_NOTIFICATIONS) (optional):</strong> Used to alert the parent
+            locally about blocked access attempts or daily time limits.
+          </li>
+        </ul>
+        <p>
+          We never use these permissions to read private message contents, browsing history URLs, or
+          personal files inside other apps.
+        </p>
 
-## 3. Android Permissions We Use
-To function as a parental control app lock, FaceGuard Kids may request:
-- **Camera (`CAMERA`)**: Used locally to enroll and verify the parent's face and perform blink liveness checks.
-- **Usage Access (`PACKAGE_USAGE_STATS`)**: Used locally to detect when a restricted app is launched and track daily screen-time caps configured by the parent.
-- **Display Over Other Apps (`SYSTEM_ALERT_WINDOW`)**: Used to show the full-screen parent verification gate immediately before a locked app can be used.
-- **Notifications (`POST_NOTIFICATIONS`)** *(optional)*: Used to notify the parent locally about blocked access attempts or daily time-limit completions.
+        <h2>4. Payments &amp; Region</h2>
+        <p>
+          FaceGuard Kids offers a 7-day free trial followed by an optional one-time permanent unlock
+          (₹99 INR, available in India only) processed securely by Google Play Billing. We do not
+          collect or store your UPI ID, bank account, or card details.
+        </p>
 
-We never use these permissions to read private message contents, browsing history URLs, or personal files inside other apps.
+        <h2>5. Children's Privacy (COPPA &amp; Google Play Families Policy)</h2>
+        <p>
+          FaceGuard Kids is a parental management tool intended to be set up and controlled by a
+          parent or legal guardian. Because all data remains locally on the device, we do not
+          knowingly collect, store, or share personal information from children on remote servers,
+          and the app contains <strong>no third-party advertising</strong> or tracking SDKs.
+        </p>
 
-## 4. Children's Privacy (COPPA & Google Play Families Policy)
-FaceGuard Kids is a parental management tool intended to be set up and controlled by a parent or legal guardian. Because all data remains locally on the device, we do not knowingly collect, store, or share personal information from children on remote servers, and the app contains **no third-party advertising** or behavioral tracking SDKs.
+        <h2>6. Data Control &amp; Deletion</h2>
+        <p>Parents can at any time:</p>
+        <ul>
+          <li>Re-enroll or replace the local parent face profile in <strong>Settings</strong>.</li>
+          <li>Clear the activity log in <strong>Activity</strong>.</li>
+          <li>
+            Permanently remove all locally stored settings and credentials by resetting app data in
+            <strong>Settings</strong> or uninstalling FaceGuard Kids.
+          </li>
+        </ul>
 
-## 5. Data Control & Deletion
-Parents can at any time:
-- Re-enroll or remove the local parent face profile in **Setup & Security**.
-- Clear the activity and attempt log in **Activity Log**.
-- Permanently remove all locally stored settings and credentials by resetting data inside the app or uninstalling FaceGuard Kids.
+        <h2>7. Changes to This Policy</h2>
+        <p>
+          If we introduce optional cloud features in a future update, we will update this Privacy
+          Policy and ask for explicit parent consent before any data leaves the device.
+        </p>
 
-## 6. Changes to This Policy
-If we introduce optional cloud features in a future update, we will update this Privacy Policy and ask for explicit parent consent before any data leaves the device.
-
-## 7. Contact Us
-If you have questions about this Privacy Policy or FaceGuard Kids, contact us at **[dalviaks1@gmail.com]**.
+        <h2>8. Contact Us</h2>
+        <p>
+          If you have any questions about this Privacy Policy or FaceGuard Kids, contact us at
+          <a href="mailto:dalviaks1@gmail.com">dalviaks1@gmail.com</a>.
+        </p>
+      </main>
+    </div>
+  </body>
+</html>
