@@ -24,7 +24,8 @@
         "PACKAGE_USAGE_STATS",
         "POST_NOTIFICATIONS",
         "FOREGROUND_SERVICE",
-        "RECEIVE_BOOT_COMPLETED"
+        "RECEIVE_BOOT_COMPLETED",
+        "com.android.vending.BILLING"
       ]
     },
     "ios": {
