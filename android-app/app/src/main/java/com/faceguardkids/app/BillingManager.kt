@@ -120,7 +120,8 @@ class BillingManager(
             )
             .build()
 
-        billingClient.queryProductDetailsAsync(productQuery) { result, detailsList ->
+        billingClient.queryProductDetailsAsync(productQuery) { result, queryProductDetailsResult ->
+            val detailsList = queryProductDetailsResult.productDetailsList
             if (result.responseCode == BillingClient.BillingResponseCode.OK && detailsList.isNotEmpty()) {
                 lifetimeProduct = detailsList.first()
             }

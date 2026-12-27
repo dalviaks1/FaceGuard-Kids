@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.faceguardkids.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.faceguardkids.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -72,8 +72,8 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
 
-    // Google Play Billing for ₹99 INR one-time permanent unlock (faceguard_lifetime_unlock)
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    // Google Play Billing 8.0.0 for ₹99 INR one-time permanent unlock (faceguard_lifetime_unlock)
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
 
     // On-device CameraX front camera preview & lightweight local face signature check
     val cameraxVersion = "1.4.0"
