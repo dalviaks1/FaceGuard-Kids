@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fg_navy">#0F1F3D</color>
+    <color name="fg_navy_dark">#091326</color>
+    <color name="fg_emerald">#059669</color>
+    <color name="fg_surface">#FFFFFF</color>
+    <color name="fg_background">#F4F6FA</color>
+    <color name="fg_text_muted">#64748B</color>
+    <color name="fg_border">#E2E8F0</color>
+    <color name="fg_coral">#E14D43</color>
+</resources>

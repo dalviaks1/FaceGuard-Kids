@@ -1,0 +1,99 @@
+name: Build Android AAB
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-aab.yml'
+  workflow_dispatch:
+
+jobs:
+  build-aab:
+    name: Build Signed Google Play AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Ensure Android SDK 35 is installed
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+
+      - name: Prepare signing keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/upload-keystore.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "Using permanent upload keystore from GitHub Secrets."
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "ephemeral=false" >> "$GITHUB_OUTPUT"
+          else
+            TEMP_PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$TEMP_PASS"
+            keytool -genkeypair \
+              -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias faceguard-upload \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$TEMP_PASS" \
+              -keypass "$TEMP_PASS" \
+              -dname "CN=FaceGuard Kids, O=Akshay Dalvi, C=IN" >/dev/null 2>&1
+            echo "Generated one-time signing key (no private key is uploaded or logged)."
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=faceguard-upload" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "ephemeral=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release Android App Bundle (.aab)
+        run: gradle --project-dir android-app bundleRelease --no-daemon
+
+      - name: Remove temporary keystore from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: Upload app-release.aab artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: android-app/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Write download instructions
+        run: |
+          echo "## FaceGuard Kids Android Build Ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "1. Download **app-release-aab** from the **Artifacts** section below." >> "$GITHUB_STEP_SUMMARY"
+          echo "2. Unzip it to get **app-release.aab**." >> "$GITHUB_STEP_SUMMARY"
+          echo "3. Upload **app-release.aab** into Google Play Console -> Test and release -> Testing -> Closed testing." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.keystore.outputs.ephemeral }}" = "true" ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "> **Note:** This build used a temporary upload key for your initial upload. Before pushing future app updates, add permanent secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) under GitHub Settings -> Secrets and variables -> Actions (or ask Google Play support to reset your upload key once with Play App Signing enabled)." >> "$GITHUB_STEP_SUMMARY"
+          fi

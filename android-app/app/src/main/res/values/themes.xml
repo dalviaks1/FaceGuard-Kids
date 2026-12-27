@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FaceGuardKids" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/fg_navy</item>
+        <item name="colorSecondary">@color/fg_emerald</item>
+        <item name="android:windowBackground">@color/fg_background</item>
+        <item name="android:statusBarColor">@color/fg_navy</item>
+    </style>
+
+    <style name="Theme.FaceGuardKids.Gate" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/fg_emerald</item>
+        <item name="android:windowBackground">@color/fg_navy_dark</item>
+        <item name="android:statusBarColor">@color/fg_navy_dark</item>
+    </style>
+</resources>
