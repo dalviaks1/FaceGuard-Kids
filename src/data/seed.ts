@@ -4,21 +4,27 @@ export const ASSETS = {
   wallpaper: '/src/assets/images/child_phone_wallpaper_1797757470181.jpg',
   parentAvatar: '/src/assets/images/parent_profile_avatar_1797757470677.jpg',
   privacyShield: '/src/assets/images/privacy_local_shield_1797757469305.jpg',
-  playstoreIcon: '/src/assets/images/playstore_app_icon_1797757985968.jpg',
-  playstoreBanner: '/src/assets/images/playstore_feature_graphic_1797757989433.jpg',
+  brandLogo: '/src/assets/images/faceguard_premium_icon_1798378861607.jpg',
+  howItWorksBg: '/src/assets/images/how_it_works_hero_bg_1798378630726.jpg',
+  familyPhoto: '/src/assets/images/indian_parent_child_phone_1798378779639.jpg',
+  familyBanner: '/src/assets/images/family_banner_scene_1798378779780.jpg',
+  playstoreIcon: '/src/assets/images/faceguard_premium_icon_1798378861607.jpg',
+  playstoreBanner: '/src/assets/images/family_banner_scene_1798378779780.jpg',
 };
 
 export const DEFAULT_PARENT_PIN = '258046';
-export const STORAGE_KEY = 'faceguard_kids_state_v1';
+export const STORAGE_KEY = 'faceguard_kids_state_v3';
+export const LIFETIME_PRODUCT_ID = 'faceguard_lifetime_unlock';
+export const LIFETIME_PRICE_DISPLAY = '₹99';
+export const AVAILABLE_COUNTRY = 'India only';
 
-// Precomputed default salt + fallback-compatible hash note: real hash verified on app boot via Web Crypto
 const now = Date.now();
 const min = 60 * 1000;
 const hr = 60 * min;
 
 export const INITIAL_STATE: FaceGuardState = {
   account: {
-    email: 'maya.chen@familymail.example',
+    email: 'parent@family.example',
     passwordHash: '',
     pinHash: '',
     salt: 'fg_default_salt_01',
@@ -28,7 +34,7 @@ export const INITIAL_STATE: FaceGuardState = {
   faceProfile: {
     enrolled: true,
     enrolledAt: now - 5 * 24 * hr,
-    displayName: 'Maya Chen (Parent)',
+    displayName: 'Maya (Parent)',
     previewDataUrl: ASSETS.parentAvatar,
     signature: null,
     livenessRequired: true,
@@ -36,43 +42,51 @@ export const INITIAL_STATE: FaceGuardState = {
   },
   settings: {
     gracePeriodMinutes: 15,
-    childName: 'Leo (Age 10)',
+    childName: 'Leo',
     bedtimeEnabled: true,
     bedtimeStart: '21:00',
     bedtimeEnd: '07:00',
     livenessBlinkRequired: true,
     soundAlertsEnabled: true,
   },
+  plan: {
+    status: 'trial',
+    trialStartedAt: now,
+    trialDays: 7,
+    purchasedAt: null,
+    productId: LIFETIME_PRODUCT_ID,
+    freeAppLimit: 2,
+  },
   permissions: [
     {
       id: 'camera',
-      title: 'Front Camera Access',
-      description: 'Required to scan and verify the parent face with blink liveness directly on-device.',
-      platformNote: 'expo-camera · Live browser check available',
+      title: 'Front Camera',
+      description: 'Checks your face directly on this phone before opening locked apps.',
+      platformNote: 'Required for face lock',
       granted: true,
       required: true,
     },
     {
       id: 'usage',
-      title: 'Usage Access Permission',
-      description: 'Detects when a restricted app launches so FaceGuard can measure daily screen time.',
-      platformNote: 'Android UsageStatsManager · Standalone build',
+      title: 'Usage Access',
+      description: 'Knows when your child taps a locked app so the lock screen can appear.',
+      platformNote: 'Android setting',
       granted: true,
       required: true,
     },
     {
       id: 'overlay',
-      title: 'Display Over Other Apps',
-      description: 'Renders the full-screen Face-Scan Gate immediately before a locked app becomes interactive.',
-      platformNote: 'Android SYSTEM_ALERT_WINDOW / iOS Family Controls',
+      title: 'Show Over Apps',
+      description: 'Places the lock screen on top before a blocked app opens.',
+      platformNote: 'Android setting',
       granted: true,
       required: true,
     },
     {
       id: 'notifications',
-      title: 'Security Alert Notifications',
-      description: 'Sends instant parent alerts after unrecognized face attempts or daily cap completions.',
-      platformNote: 'expo-notifications · Optional browser prompt',
+      title: 'Alerts',
+      description: 'Lets you know if someone tried to open a locked app.',
+      platformNote: 'Optional',
       granted: false,
       required: false,
     },
@@ -119,7 +133,7 @@ export const INITIAL_STATE: FaceGuardState = {
       alwaysLockOutsideSchedule: true,
       dailyLimitMinutes: 45,
       usedMinutesToday: 28,
-      schedule: { enabled: true, startTime: '16:00', endTime: '18:30', days: [1, 2, 3, 4, 5, 6, 0] },
+      schedule: { enabled: true, startTime: '16:00', endTime: '18:30', days: [0, 1, 2, 3, 4, 5, 6] },
       allowPinFallback: true,
       graceUnlockedUntil: null,
     },
@@ -145,8 +159,8 @@ export const INITIAL_STATE: FaceGuardState = {
       category: 'Browser',
       iconKey: 'chrome',
       brandColor: '#2563EB',
-      locked: true,
-      alwaysLockOutsideSchedule: true,
+      locked: false,
+      alwaysLockOutsideSchedule: false,
       dailyLimitMinutes: 60,
       usedMinutesToday: 18,
       schedule: { enabled: false, startTime: '08:00', endTime: '20:00', days: [0, 1, 2, 3, 4, 5, 6] },
@@ -180,36 +194,6 @@ export const INITIAL_STATE: FaceGuardState = {
       dailyLimitMinutes: 90,
       usedMinutesToday: 35,
       schedule: { enabled: true, startTime: '18:00', endTime: '20:30', days: [0, 5, 6] },
-      allowPinFallback: true,
-      graceUnlockedUntil: null,
-    },
-    {
-      id: 'discord',
-      name: 'Discord',
-      bundleId: 'com.hammerandchisel.discord',
-      category: 'Social',
-      iconKey: 'discord',
-      brandColor: '#4338CA',
-      locked: true,
-      alwaysLockOutsideSchedule: true,
-      dailyLimitMinutes: 30,
-      usedMinutesToday: 12,
-      schedule: { enabled: false, startTime: '16:00', endTime: '18:00', days: [0, 1, 2, 3, 4, 5, 6] },
-      allowPinFallback: true,
-      graceUnlockedUntil: null,
-    },
-    {
-      id: 'snapchat',
-      name: 'Snapchat',
-      bundleId: 'com.toyopagroup.picaboo',
-      category: 'Social',
-      iconKey: 'snapchat',
-      brandColor: '#CA8A04',
-      locked: true,
-      alwaysLockOutsideSchedule: true,
-      dailyLimitMinutes: 15,
-      usedMinutesToday: 0,
-      schedule: { enabled: false, startTime: '17:00', endTime: '18:00', days: [6, 0] },
       allowPinFallback: true,
       graceUnlockedUntil: null,
     },
@@ -267,8 +251,8 @@ export const INITIAL_STATE: FaceGuardState = {
       appName: 'TikTok',
       type: 'blocked_face',
       actor: 'Child',
-      summary: 'Unrecognized face blocked on TikTok',
-      detail: 'Daily 30m limit reached · Liveness passed, face match failed',
+      summary: 'Blocked on TikTok',
+      detail: 'Someone tried to open TikTok after the daily limit.',
     },
     {
       id: 'log-2',
@@ -277,8 +261,8 @@ export const INITIAL_STATE: FaceGuardState = {
       appName: 'YouTube',
       type: 'unlocked_face',
       actor: 'Parent',
-      summary: 'Unlocked YouTube via Face Scan',
-      detail: 'Blink liveness verified · 15-minute grace period granted',
+      summary: 'You unlocked YouTube',
+      detail: 'Face matched · Open for 15 minutes.',
     },
     {
       id: 'log-3',
@@ -287,8 +271,8 @@ export const INITIAL_STATE: FaceGuardState = {
       appName: 'Roblox',
       type: 'blocked_face',
       actor: 'Child',
-      summary: 'Unrecognized face blocked on Roblox',
-      detail: 'Outside allowed hours (4:00 PM – 6:30 PM)',
+      summary: 'Blocked on Roblox',
+      detail: 'Outside allowed hours (4:00 PM – 6:30 PM).',
     },
     {
       id: 'log-4',
@@ -297,8 +281,8 @@ export const INITIAL_STATE: FaceGuardState = {
       appName: 'Web Browser',
       type: 'unlocked_pin',
       actor: 'Parent',
-      summary: 'Unlocked Web Browser via Master PIN',
-      detail: 'Fallback PIN entered · 15-minute grace period granted',
+      summary: 'You unlocked Web Browser with PIN',
+      detail: 'Open for 15 minutes.',
     },
     {
       id: 'log-5',
@@ -308,28 +292,15 @@ export const INITIAL_STATE: FaceGuardState = {
       type: 'app_opened',
       actor: 'Child',
       summary: 'Opened Khan Academy',
-      detail: 'Educational app · Always allowed',
-    },
-    {
-      id: 'log-6',
-      timestamp: now - 4 * hr - 20 * min,
-      appId: 'instagram',
-      appName: 'Instagram',
-      type: 'blocked_pin',
-      actor: 'Child',
-      summary: 'Incorrect Master PIN attempt on Instagram',
-      detail: '2 failed digits entered · App remained locked',
-    },
-    {
-      id: 'log-7',
-      timestamp: now - 5 * hr - 10 * min,
-      appId: 'netflix',
-      appName: 'Netflix',
-      type: 'rule_changed',
-      actor: 'Parent',
-      summary: 'Updated Netflix allowed schedule',
-      detail: 'Fri–Sun · 6:00 PM – 8:30 PM · Daily cap 90 min',
+      detail: 'Allowed learning app.',
     },
   ],
   onboardingCompleted: true,
 };
+
+export function getTrialDaysLeft(plan: FaceGuardState['plan'], nowMs = Date.now()): number {
+  if (plan.status === 'lifetime') return 0;
+  if (plan.status === 'expired_free') return 0;
+  const elapsedDays = Math.floor((nowMs - plan.trialStartedAt) / (24 * 60 * 60 * 1000));
+  return Math.max(0, plan.trialDays - elapsedDays);
+}

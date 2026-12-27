@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
-  CalendarClock,
   Compass,
-  HelpCircle,
-  LayoutDashboard,
+  Home,
   ScanFace,
-  Settings2,
-  Shield,
+  Settings,
   Smartphone,
 } from 'lucide-react';
 import {
@@ -16,46 +13,53 @@ import {
   FaceGuardState,
   GlobalSettings,
   NavTab,
-  PermissionItem,
+  PlanState,
 } from './types';
-import { DEFAULT_PARENT_PIN, INITIAL_STATE, STORAGE_KEY } from './data/seed';
+import {
+  ASSETS,
+  DEFAULT_PARENT_PIN,
+  getTrialDaysLeft,
+  INITIAL_STATE,
+  LIFETIME_PRICE_DISPLAY,
+  STORAGE_KEY,
+} from './data/seed';
 import { evaluateAppLock, hashSecret } from './utils/security';
 import { DashboardView } from './components/DashboardView';
-import { SchedulesView } from './components/SchedulesView';
 import { ChildLauncher } from './components/ChildLauncher';
 import { ActivityLogView } from './components/ActivityLogView';
-import { SetupView } from './components/SetupView';
-import { HelpView } from './components/HelpView';
-import { TOUR_STEPS, WalkthroughTour } from './components/WalkthroughTour';
+import { SettingsView } from './components/SettingsView';
 import { AppRuleDrawer } from './components/AppRuleDrawer';
 import { FaceScanGate } from './components/FaceScanGate';
 import { OnboardingWizard } from './components/OnboardingWizard';
+import { UpgradeModal } from './components/UpgradeModal';
+import { TOUR_STEPS, WalkthroughTour } from './components/WalkthroughTour';
 
-const TOUR_STORAGE_KEY = 'faceguard_tour_completed_v1';
+const TOUR_STORAGE_KEY = 'faceguard_tour_completed_v2';
 
 function loadInitialState(): FaceGuardState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STATE;
     const parsed = JSON.parse(raw) as FaceGuardState;
-    if (!parsed.apps || !parsed.settings || !parsed.account) return INITIAL_STATE;
+    if (!parsed.apps || !parsed.settings || !parsed.account || !parsed.plan) {
+      return INITIAL_STATE;
+    }
     return parsed;
   } catch {
     return INITIAL_STATE;
   }
 }
 
-const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }[] = [
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Apps', icon: LayoutDashboard },
-  { id: 'schedules', label: 'Schedules', shortLabel: 'Limits', icon: CalendarClock },
-  { id: 'launcher', label: 'Child Launcher', shortLabel: 'Child', icon: Smartphone },
-  { id: 'activity', label: 'Activity Log', shortLabel: 'Log', icon: Activity },
-  { id: 'setup', label: 'Setup & Security', shortLabel: 'Setup', icon: Settings2 },
+const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Home }[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'launcher', label: 'Test Lock', icon: Smartphone },
+  { id: 'activity', label: 'Activity', icon: Activity },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export default function App() {
   const [state, setState] = useState<FaceGuardState>(loadInitialState);
-  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Modals / Overlays
@@ -64,18 +68,18 @@ export default function App() {
   const [gateReason, setGateReason] = useState<string>('Locked by Parent');
   const [activeChildAppId, setActiveChildAppId] = useState<string | null>(null);
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<string | undefined>(undefined);
   const [tourIndex, setTourIndex] = useState<number | null>(null);
-  const [tourCompleted, setTourCompleted] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(TOUR_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
+  }, []);
+
+  const openUpgrade = useCallback((reason?: string) => {
+    setUpgradeReason(reason);
+    setUpgradeOpen(true);
   }, []);
 
   const startTour = useCallback((index = 0) => {
@@ -92,22 +96,21 @@ export default function App() {
 
   const finishTour = useCallback(() => {
     setTourIndex(null);
-    setTourCompleted(true);
     try {
       localStorage.setItem(TOUR_STORAGE_KEY, 'true');
     } catch {
       // Ignore storage errors
     }
-    showToast('Guided tour completed');
+    showToast('Tour done — you are all set!');
   }, [showToast]);
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2800);
+    const t = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Ensure default PIN hash is initialized via Web Crypto
+  // Ensure default PIN hash is initialized locally via Web Crypto
   useEffect(() => {
     if (state.account.pinHash) return;
     let active = true;
@@ -123,16 +126,16 @@ export default function App() {
     };
   }, [state.account.pinHash, state.account.salt]);
 
-  // Persist to localStorage
+  // Save state to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore quota errors
+      // Ignore storage quota errors
     }
   }, [state]);
 
-  // 1-second clock ticker for grace period countdowns & automatic re-locking
+  // Auto-expire grace period timers every second
   useEffect(() => {
     const id = window.setInterval(() => {
       const current = Date.now();
@@ -165,13 +168,25 @@ export default function App() {
           timestamp: Date.now(),
         },
         ...prev.logs,
-      ].slice(0, 150),
+      ].slice(0, 120),
     }));
   }, []);
 
   const handleToggleLock = (appId: string, nextLocked: boolean) => {
     const app = state.apps.find((a) => a.id === appId);
     if (!app) return;
+
+    // Enforce free 2-app limit when trial has ended
+    if (nextLocked && state.plan.status === 'expired_free') {
+      const currentlyLocked = state.apps.filter((a) => a.locked).length;
+      if (currentlyLocked >= state.plan.freeAppLimit) {
+        openUpgrade(
+          `Your free plan keeps ${state.plan.freeAppLimit} apps locked. Pay ${LIFETIME_PRICE_DISPLAY} once to lock as many apps as you like.`
+        );
+        return;
+      }
+    }
+
     setState((prev) => ({
       ...prev,
       apps: prev.apps.map((a) =>
@@ -185,25 +200,26 @@ export default function App() {
       appName: app.name,
       type: 'rule_changed',
       actor: 'Parent',
-      summary: nextLocked ? `Locked ${app.name}` : `Unlocked ${app.name}`,
-      detail: nextLocked ? 'Face-scan gate enabled' : 'Open access permitted',
+      summary: nextLocked ? `You locked ${app.name}` : `You opened ${app.name}`,
+      detail: nextLocked ? 'Requires your face or PIN.' : 'Opens freely.',
     });
-    showToast(nextLocked ? `${app.name} is now locked` : `${app.name} is now open`);
-  };
-
-  const handleToggleSchedule = (appId: string, enabled: boolean) => {
-    const app = state.apps.find((a) => a.id === appId);
-    if (!app) return;
-    setState((prev) => ({
-      ...prev,
-      apps: prev.apps.map((a) =>
-        a.id === appId ? { ...a, schedule: { ...a.schedule, enabled } } : a
-      ),
-    }));
-    showToast(enabled ? `Schedule enabled for ${app.name}` : `Schedule paused for ${app.name}`);
+    showToast(nextLocked ? `${app.name} locked` : `${app.name} opened`);
   };
 
   const handleSaveRule = (updated: AppRule) => {
+    const prevApp = state.apps.find((a) => a.id === updated.id);
+    if (
+      prevApp &&
+      !prevApp.locked &&
+      updated.locked &&
+      state.plan.status === 'expired_free' &&
+      state.apps.filter((a) => a.locked).length >= state.plan.freeAppLimit
+    ) {
+      setSelectedRuleAppId(null);
+      openUpgrade(`Pay ${LIFETIME_PRICE_DISPLAY} once to lock more than ${state.plan.freeAppLimit} apps.`);
+      return;
+    }
+
     setState((prev) => ({
       ...prev,
       apps: prev.apps.map((a) => (a.id === updated.id ? updated : a)),
@@ -213,15 +229,11 @@ export default function App() {
       appName: updated.name,
       type: 'rule_changed',
       actor: 'Parent',
-      summary: `Updated ${updated.name} rules`,
-      detail: `${updated.dailyLimitMinutes > 0 ? `${updated.dailyLimitMinutes}m daily cap` : 'No daily cap'}${
-        updated.schedule.enabled
-          ? ` · Allowed ${updated.schedule.startTime}–${updated.schedule.endTime}`
-          : ''
-      }`,
+      summary: `Updated ${updated.name}`,
+      detail: updated.dailyLimitMinutes > 0 ? `Limit: ${updated.dailyLimitMinutes} min/day` : 'No daily limit',
     });
     setSelectedRuleAppId(null);
-    showToast(`Saved rules for ${updated.name}`);
+    showToast(`Saved ${updated.name}`);
   };
 
   const handleRevokeGrace = (appId: string) => {
@@ -232,7 +244,7 @@ export default function App() {
       apps: prev.apps.map((a) => (a.id === appId ? { ...a, graceUnlockedUntil: null } : a)),
     }));
     if (activeChildAppId === appId) setActiveChildAppId(null);
-    showToast(`${app.name} re-locked immediately`);
+    showToast(`${app.name} locked again`);
   };
 
   const handleUpdateSettings = (patch: Partial<GlobalSettings>) => {
@@ -240,14 +252,60 @@ export default function App() {
       ...prev,
       settings: { ...prev.settings, ...patch },
     }));
-    showToast('Settings updated');
+    showToast('Saved');
   };
 
-  const handleTogglePermission = (id: PermissionItem['id']) => {
+  const handlePurchaseLifetime = () => {
     setState((prev) => ({
       ...prev,
-      permissions: prev.permissions.map((p) => (p.id === id ? { ...p, granted: !p.granted } : p)),
+      plan: {
+        ...prev.plan,
+        status: 'lifetime',
+        purchasedAt: Date.now(),
+      },
     }));
+    setUpgradeOpen(false);
+    appendLog({
+      appId: 'faceguard',
+      appName: 'FaceGuard Kids',
+      type: 'rule_changed',
+      actor: 'Parent',
+      summary: 'Unlocked full version forever',
+      detail: `One-time purchase (${LIFETIME_PRICE_DISPLAY} INR) · Preview checkout`,
+    });
+    showToast(`Full version unlocked forever (${LIFETIME_PRICE_DISPLAY})!`);
+  };
+
+  const handleRestorePurchase = () => {
+    if (state.plan.status === 'lifetime' || state.plan.purchasedAt) {
+      setState((prev) => ({
+        ...prev,
+        plan: { ...prev.plan, status: 'lifetime' },
+      }));
+      setUpgradeOpen(false);
+      showToast('Purchase restored — full version active');
+    } else {
+      showToast('No previous purchase found in this preview');
+    }
+  };
+
+  const handleSetPlanStatus = (status: PlanState['status']) => {
+    setState((prev) => ({
+      ...prev,
+      plan: {
+        ...prev.plan,
+        status,
+        trialStartedAt: status === 'trial' ? Date.now() : prev.plan.trialStartedAt,
+        purchasedAt: status === 'lifetime' ? prev.plan.purchasedAt || Date.now() : prev.plan.purchasedAt,
+      },
+    }));
+    const label =
+      status === 'trial'
+        ? 'Previewing 7-day free trial'
+        : status === 'expired_free'
+        ? 'Previewing post-trial free plan (2 locks max)'
+        : 'Previewing unlocked forever plan';
+    showToast(label);
   };
 
   const handleTapChildApp = (app: AppRule) => {
@@ -263,46 +321,40 @@ export default function App() {
         type: 'app_opened',
         actor: 'Child',
         summary: `Opened ${app.name}`,
-        detail: evaluation.reason === 'grace_active' ? 'Opened during parent grace period' : evaluation.label,
+        detail: evaluation.reason === 'grace_active' ? 'Parent allowed temporarily.' : 'Allowed app.',
       });
     }
   };
 
   const handleLaunchGateDirect = (app: AppRule) => {
     const evaluation = evaluateAppLock(app, state.settings, Date.now());
-    setGateReason(evaluation.isBlocked ? evaluation.label : 'Manual parent gate test');
+    setGateReason(evaluation.isBlocked ? evaluation.label : 'Preview lock screen');
     setGateAppId(app.id);
   };
 
   const handleGateVerified = (method: 'face' | 'pin') => {
     const app = state.apps.find((a) => a.id === gateAppId);
     if (!app) return;
-    const graceMins = state.settings.gracePeriodMinutes;
-    const unlockUntil = graceMins > 0 ? Date.now() + graceMins * 60 * 1000 : Date.now() + 24 * 60 * 60 * 1000;
-
+    const mins = state.settings.gracePeriodMinutes || 15;
     setState((prev) => ({
       ...prev,
       apps: prev.apps.map((a) =>
-        a.id === app.id ? { ...a, graceUnlockedUntil: unlockUntil } : a
+        a.id === app.id ? { ...a, graceUnlockedUntil: Date.now() + mins * 60 * 1000 } : a
       ),
     }));
-
     appendLog({
       appId: app.id,
       appName: app.name,
       type: method === 'face' ? 'unlocked_face' : 'unlocked_pin',
       actor: 'Parent',
-      summary: `Unlocked ${app.name} via ${method === 'face' ? 'Face Scan' : 'Master PIN'}`,
-      detail:
-        graceMins > 0
-          ? `${graceMins}-minute grace period granted`
-          : 'Unlocked until manually re-locked',
+      summary:
+        method === 'face' ? `You unlocked ${app.name}` : `You unlocked ${app.name} with PIN`,
+      detail: `Open for ${mins} minutes.`,
     });
-
     setGateAppId(null);
     setActiveTab('launcher');
     setActiveChildAppId(app.id);
-    showToast(`${app.name} unlocked via ${method === 'face' ? 'Face Scan' : 'PIN'}`);
+    showToast(`${app.name} unlocked for ${mins} min`);
   };
 
   const handleGateBlocked = (method: 'face' | 'pin', detail: string) => {
@@ -313,10 +365,7 @@ export default function App() {
       appName: app.name,
       type: method === 'face' ? 'blocked_face' : 'blocked_pin',
       actor: 'Child',
-      summary:
-        method === 'face'
-          ? `Unrecognized face blocked on ${app.name}`
-          : `Incorrect Master PIN attempt on ${app.name}`,
+      summary: method === 'face' ? `Blocked on ${app.name}` : `Wrong PIN on ${app.name}`,
       detail,
     });
   };
@@ -325,15 +374,19 @@ export default function App() {
     ? state.apps.find((a) => a.id === selectedRuleAppId) || null
     : null;
   const gateApp = gateAppId ? state.apps.find((a) => a.id === gateAppId) || null : null;
+  const daysLeft = getTrialDaysLeft(state.plan, nowMs);
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] text-[#0F1F3D] flex flex-col lg:flex-row">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[252px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-slate-200/80 z-30">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#0F1F3D] text-white flex items-center justify-center shrink-0">
-            <Shield className="w-4 h-4" />
-          </div>
+      {/* Clean Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[236px] lg:fixed lg:inset-y-0 lg:left-0 bg-white border-r border-slate-200/80 z-30">
+        <div className="px-5 py-5 border-b border-slate-100 flex items-center gap-2.5">
+          <img
+            src={ASSETS.brandLogo}
+            alt="FaceGuard Kids logo"
+            referrerPolicy="no-referrer"
+            className="w-9 h-9 rounded-xl object-cover shadow-xs shrink-0"
+          />
           <span className="text-[17px] font-display font-bold tracking-tight text-[#0F1F3D] whitespace-nowrap">
             FaceGuard Kids
           </span>
@@ -349,7 +402,7 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+                className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[#0F1F3D] text-white'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-[#0F1F3D]'
@@ -361,76 +414,51 @@ export default function App() {
             );
           })}
 
-          <div className="pt-3 mt-3 border-t border-slate-100 space-y-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab('help')}
-              className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'help'
-                  ? 'bg-[#0F1F3D] text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-[#0F1F3D]'
-              }`}
-            >
-              <HelpCircle className="w-[18px] h-[18px] shrink-0" />
-              <span>Help &amp; Guide</span>
-            </button>
+          <div className="pt-3 mt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={() => startTour(0)}
               className="w-full min-h-[40px] px-3.5 py-2 rounded-xl flex items-center gap-3 text-xs font-medium text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Compass className="w-4 h-4 shrink-0" />
-              <span>{tourCompleted ? 'Replay Guided Tour' : 'Start Guided Tour'}</span>
+              <span>Quick Tour</span>
             </button>
           </div>
         </nav>
 
-        <div className="p-4 border-t border-slate-100 space-y-3">
-          <button
-            type="button"
-            onClick={() => {
-              const firstLocked = state.apps.find((a) => a.locked) || state.apps[0];
-              if (firstLocked) handleLaunchGateDirect(firstLocked);
-            }}
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-          >
-            <ScanFace className="w-4 h-4" />
-            Test Face-Scan Gate
-          </button>
+        {/* Bottom Trial / Unlock Action */}
+        <div className="p-4 border-t border-slate-100 space-y-2.5">
+          {state.plan.status !== 'lifetime' ? (
+            <button
+              type="button"
+              onClick={() => openUpgrade()}
+              className="w-full min-h-[44px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Unlock Forever · {LIFETIME_PRICE_DISPLAY}
+            </button>
+          ) : (
+            <p className="text-xs font-medium text-emerald-700 text-center py-1">
+              Full version unlocked
+            </p>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('setup')}
-            className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left cursor-pointer"
-          >
-            {state.faceProfile.previewDataUrl ? (
-              <img
-                src={state.faceProfile.previewDataUrl}
-                alt="Parent profile"
-                referrerPolicy="no-referrer"
-                className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-slate-200 shrink-0" />
-            )}
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#0F1F3D] truncate">
-                {state.faceProfile.displayName}
-              </p>
-              <p className="text-[11px] text-slate-500 truncate">
-                Parent · Local Profile
-              </p>
-            </div>
-          </button>
+          {state.plan.status === 'trial' && (
+            <p className="text-[11px] text-slate-400 text-center tabular-nums">
+              {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left in free trial
+            </p>
+          )}
         </div>
       </aside>
 
-      {/* Mobile Compact Top App Bar (52px) */}
-      <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 bg-white/90 backdrop-blur-md border-b border-slate-200/80 flex items-center justify-between gap-4">
+      {/* Simple Mobile Top Bar (52px) */}
+      <header className="lg:hidden sticky top-0 z-30 h-[52px] px-4 bg-white/95 backdrop-blur-md border-b border-slate-200/80 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-[#0F1F3D] text-white flex items-center justify-center shrink-0">
-            <Shield className="w-3.5 h-3.5" />
-          </div>
+          <img
+            src={ASSETS.brandLogo}
+            alt="FaceGuard Kids logo"
+            referrerPolicy="no-referrer"
+            className="w-8 h-8 rounded-lg object-cover shrink-0"
+          />
           <span className="text-base font-display font-bold text-[#0F1F3D] truncate">
             FaceGuard Kids
           </span>
@@ -439,15 +467,11 @@ export default function App() {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('help')}
-            aria-label="Help and guided tour"
-            className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              activeTab === 'help'
-                ? 'bg-slate-100 text-[#0F1F3D]'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-[#0F1F3D]'
-            }`}
+            onClick={() => startTour(0)}
+            aria-label="Start quick tour"
+            className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer"
           >
-            <HelpCircle className="w-5 h-5" />
+            <Compass className="w-5 h-5" />
           </button>
           <button
             type="button"
@@ -455,40 +479,28 @@ export default function App() {
               const firstLocked = state.apps.find((a) => a.locked) || state.apps[0];
               if (firstLocked) handleLaunchGateDirect(firstLocked);
             }}
-            className="min-h-[36px] px-3 rounded-lg bg-[#0F1F3D] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[36px] px-3 rounded-lg bg-[#0F1F3D] text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <ScanFace className="w-3.5 h-3.5" />
-            Test Scan
+            Test Lock
           </button>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 lg:pl-[252px] pb-24 lg:pb-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
-          {activeTab === 'dashboard' && (
+      {/* Main Content */}
+      <main className="flex-1 lg:pl-[236px] pb-24 lg:pb-10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+          {activeTab === 'home' && (
             <DashboardView
               apps={state.apps}
-              logs={state.logs}
               settings={state.settings}
-              faceProfile={state.faceProfile}
+              plan={state.plan}
               nowMs={nowMs}
               onToggleLock={handleToggleLock}
               onRevokeGrace={handleRevokeGrace}
               onSelectAppRule={(app) => setSelectedRuleAppId(app.id)}
-              onLaunchGate={handleLaunchGateDirect}
               onOpenLauncher={() => setActiveTab('launcher')}
-              onOpenSetupWizard={() => setWizardStep(2)}
-            />
-          )}
-
-          {activeTab === 'schedules' && (
-            <SchedulesView
-              apps={state.apps}
-              settings={state.settings}
-              onUpdateSettings={handleUpdateSettings}
-              onSelectAppRule={(app) => setSelectedRuleAppId(app.id)}
-              onToggleSchedule={handleToggleSchedule}
+              onOpenUpgrade={openUpgrade}
             />
           )}
 
@@ -509,52 +521,42 @@ export default function App() {
               logs={state.logs}
               onClearLogs={() => {
                 setState((prev) => ({ ...prev, logs: [] }));
-                showToast('Activity log cleared');
+                showToast('Activity cleared');
               }}
             />
           )}
 
-          {activeTab === 'setup' && (
-            <SetupView
+          {activeTab === 'settings' && (
+            <SettingsView
               account={state.account}
               faceProfile={state.faceProfile}
               settings={state.settings}
-              permissions={state.permissions}
+              plan={state.plan}
+              nowMs={nowMs}
               onOpenWizard={(s) => setWizardStep(s)}
-              onTogglePermission={handleTogglePermission}
               onUpdateSettings={handleUpdateSettings}
+              onOpenUpgrade={() => openUpgrade()}
+              onRestorePurchase={handleRestorePurchase}
+              onSetPlanStatus={handleSetPlanStatus}
+              onStartTour={() => startTour(0)}
               onResetDemoData={() => {
                 localStorage.removeItem(STORAGE_KEY);
                 setState(INITIAL_STATE);
                 setActiveChildAppId(null);
-                showToast('Demo data reset');
+                showToast('App reset to defaults');
               }}
               onNotify={showToast}
-            />
-          )}
-
-          {activeTab === 'help' && (
-            <HelpView
-              tourCompleted={tourCompleted}
-              usingDefaultPin={state.account.usingDefaultPin}
-              onStartTour={startTour}
-              onNavigate={setActiveTab}
-              onOpenWizard={(s) => setWizardStep(s)}
-              onLaunchTestGate={() => {
-                const firstLocked = state.apps.find((a) => a.locked) || state.apps[0];
-                if (firstLocked) handleLaunchGateDirect(firstLocked);
-              }}
             />
           )}
         </div>
       </main>
 
-      {/* Mobile Fixed Bottom Tab Bar (64px) — combined sticky bars = 116px (< 15% of 812px+) */}
+      {/* Simple 4-Tab Mobile Bottom Bar (60px) */}
       <nav
         aria-label="Primary navigation"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-safe"
       >
-        <div className="grid grid-cols-5 h-[60px] items-center">
+        <div className="grid grid-cols-4 h-[60px] items-center">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -568,14 +570,14 @@ export default function App() {
                 }`}
               >
                 <Icon className="w-5 h-5" strokeWidth={active ? 2.4 : 1.9} />
-                <span className="text-[10px] font-medium tracking-tight">{item.shortLabel}</span>
+                <span className="text-[11px] font-medium">{item.label}</span>
               </button>
             );
           })}
         </div>
       </nav>
 
-      {/* Per-App Rule Editor Drawer */}
+      {/* Per-App Rule Editor */}
       {selectedRuleApp && (
         <AppRuleDrawer
           app={selectedRuleApp}
@@ -588,7 +590,7 @@ export default function App() {
         />
       )}
 
-      {/* Full-Screen Face-Scan Gate Overlay */}
+      {/* Full-Screen Face-Scan Lock Gate */}
       {gateApp && (
         <FaceScanGate
           app={gateApp}
@@ -602,7 +604,7 @@ export default function App() {
         />
       )}
 
-      {/* Parent Onboarding / Face Enrollment Wizard */}
+      {/* Setup Wizard (Face + PIN) */}
       {wizardStep !== null && (
         <OnboardingWizard
           initialStep={wizardStep}
@@ -621,34 +623,38 @@ export default function App() {
               onboardingCompleted: true,
             }));
             setWizardStep(null);
-            showToast('Parent setup & face profile saved locally');
+            showToast('Saved on this phone');
           }}
         />
       )}
 
-      {/* Interactive WalkMe Guided Tour */}
-      {tourIndex !== null && !gateApp && wizardStep === null && (
+      {/* Affordable One-Time Upgrade Modal */}
+      {upgradeOpen && (
+        <UpgradeModal
+          plan={state.plan}
+          nowMs={nowMs}
+          reason={upgradeReason}
+          onClose={() => setUpgradeOpen(false)}
+          onPurchase={handlePurchaseLifetime}
+          onRestore={handleRestorePurchase}
+        />
+      )}
+
+      {/* Short 4-Step Guided Tour */}
+      {tourIndex !== null && !gateApp && wizardStep === null && !upgradeOpen && (
         <WalkthroughTour
           stepIndex={tourIndex}
           onStepChange={changeTourStep}
           onClose={() => setTourIndex(null)}
           onFinish={finishTour}
-          onTriggerAction={(stepId) => {
-            if (stepId === 'gate') {
-              const firstLocked = state.apps.find((a) => a.locked) || state.apps[0];
-              if (firstLocked) handleLaunchGateDirect(firstLocked);
-            } else if (stepId === 'setup') {
-              setWizardStep(1);
-            }
-          }}
         />
       )}
 
-      {/* Quiet Toast Notification */}
+      {/* Quiet Toast */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-[#0F1F3D] text-white px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg whitespace-nowrap animate-fade-up"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[75] bg-[#0F1F3D] text-white px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg whitespace-nowrap animate-fade-up"
         >
           {toast}
         </div>

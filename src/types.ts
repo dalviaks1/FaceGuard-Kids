@@ -1,8 +1,19 @@
-export type NavTab = 'dashboard' | 'schedules' | 'launcher' | 'activity' | 'setup' | 'help';
+export type NavTab = 'home' | 'launcher' | 'activity' | 'settings';
 
 export type AppCategory = 'Video' | 'Games' | 'Social' | 'Browser' | 'Messaging' | 'Education' | 'Utilities';
 
 export type LogEventType = 'unlocked_face' | 'unlocked_pin' | 'blocked_face' | 'blocked_pin' | 'app_opened' | 'rule_changed';
+
+export type LicenseStatus = 'trial' | 'expired_free' | 'lifetime';
+
+export interface PlanState {
+  status: LicenseStatus;
+  trialStartedAt: number; // epoch ms
+  trialDays: number;      // 7
+  purchasedAt: number | null;
+  productId: string;      // 'faceguard_lifetime_unlock'
+  freeAppLimit: number;   // 2 apps free after trial expires
+}
 
 export interface ScheduleWindow {
   enabled: boolean;
@@ -92,6 +103,7 @@ export interface FaceGuardState {
   account: ParentAccount;
   faceProfile: FaceProfile;
   settings: GlobalSettings;
+  plan: PlanState;
   permissions: PermissionItem[];
   apps: AppRule[];
   logs: ActivityLogEntry[];

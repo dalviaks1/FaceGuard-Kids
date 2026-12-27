@@ -5,11 +5,17 @@
 - **Short Description** (78 / 80 chars): `Parental app lock with on-device face scan, blink check & screen-time limits.`
 - **Category**: Parenting
 - **Content Rating**: Everyone (parental control utility managed by adults)
-- **Pricing**: Free
+- **Pricing**: Free download (7-day free trial, then optional one-time permanent unlock — **no subscription**)
+- **In-App Product ID**: `faceguard_lifetime_unlock`
+- **One-Time Price**: **₹99 INR** *(India only — supports UPI, Cards & NetBanking via Google Play Billing)*
+- **Country Availability**: **India only** *(In Play Console: Testing / Production → **Countries / regions** → Add **India** only)*
+- **Free Tier After Trial**: Up to **2 locked apps** free forever
 - **Contains Ads**: No
 
 ## Full Description
-Keep your child's device focused and safe with **FaceGuard Kids**—a calm, privacy-first parental control and app lock designed for families.
+Keep your child's phone safe and simple with **FaceGuard Kids**—an easy-to-use app lock made for everyday parents.
+
+Try everything **free for 7 days**. After your trial, keep up to 2 apps locked free forever, or pay **once** to unlock unlimited apps permanently—no monthly subscriptions or surprise charges.
 
 Instead of relying on easy-to-guess passcodes alone, FaceGuard Kids protects restricted apps with an instant **on-device face-scan gate** and blink liveness check. When a child taps a locked app, FaceGuard Kids immediately prompts for parent verification before any content opens.
 
