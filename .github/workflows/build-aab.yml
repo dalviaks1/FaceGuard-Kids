@@ -72,8 +72,8 @@ jobs:
             echo "ephemeral=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build release Android App Bundle (.aab)
-        run: gradle --project-dir android-app bundleRelease --no-daemon
+      - name: Build release AAB and directly installable test APK
+        run: gradle --project-dir android-app bundleRelease assembleDebug --no-daemon
 
       - name: Remove temporary keystore from runner
         if: always()
@@ -84,6 +84,14 @@ jobs:
         with:
           name: app-release-aab
           path: android-app/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload app-test-apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-test-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
           if-no-files-found: error
 
